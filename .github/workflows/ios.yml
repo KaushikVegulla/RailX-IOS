@@ -95,7 +95,7 @@ jobs:
             -derivedDataPath DerivedDataCI \
             -resultBundlePath UITestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO
-          xcrun xcresulttool export attachments --output-path Screenshots UITestResults.xcresult
+          xcrun xcresulttool export attachments --path UITestResults.xcresult --output-path Screenshots
           ls -la Screenshots
 
       - name: Upload README screenshots
