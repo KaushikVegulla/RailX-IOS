@@ -29,6 +29,10 @@ final class ScreenshotTests: XCTestCase {
         let to = app.textFields["To station code (e.g. MMCT)"]
         to.tap()
         to.typeText("MMCT")
+        // Dismiss the keyboard, or it covers the tab bar on the way back.
+        if app.keyboards.buttons["Return"].exists {
+            app.keyboards.buttons["Return"].tap()
+        }
         app.buttons["Search trains"].tap()
         // Wait for the search to settle (progress spinner -> message),
         // then screenshot whatever honest state it reached.
@@ -40,16 +44,19 @@ final class ScreenshotTests: XCTestCase {
 
         // Back to the Search tab, then Trips (signed out).
         app.navigationBars.buttons.firstMatch.tap()
+        if app.keyboards.buttons["Return"].exists {
+            app.keyboards.buttons["Return"].tap()
+        }
         app.tabBars.buttons["Trips"].tap()
-        sleep(3)
+        XCTAssertTrue(app.staticTexts["Sign in to see your trips — they're stored in your RailX account, on Android and iOS alike."].waitForExistence(timeout: 10))
         shot(app, "03-trips")
 
         // Profile (signed out), then the sign-in screen.
         app.tabBars.buttons["Profile"].tap()
-        sleep(3)
+        XCTAssertTrue(app.staticTexts["You're not signed in."].waitForExistence(timeout: 10))
         shot(app, "04-profile")
         app.buttons["Sign in"].tap()
-        sleep(2)
+        XCTAssertTrue(app.staticTexts["Use the same account as RailX Android — both apps share one Supabase backend."].waitForExistence(timeout: 10))
         shot(app, "05-sign-in")
     }
 }
