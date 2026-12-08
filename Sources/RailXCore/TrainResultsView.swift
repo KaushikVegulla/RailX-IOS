@@ -62,12 +62,33 @@ public struct TrainResultsView: View {
             if trains.isEmpty {
                 message = "No trains found for \(query.dateString)."
             }
-        } catch TrainSearchError.liveDataUnavailable {
-            message = "Live train data isn't reachable yet.\n\nSearches go through the railradar-proxy Supabase Edge Function so the RailRadar API key never ships in this app. That function still needs deploying (see supabase/README.md in the repo) — no trains are invented in the meantime.\n\nYour existing bookings are under the Trips tab."
-        } catch TrainSearchError.searchFailed(let reason) {
-            message = "Train search failed: \(reason)"
         } catch {
-            message = "Search failed: \(error.localizedDescription)"
+            message = TrainResultsMessage.forError(error)
         }
+    }
+}
+
+/// The honest message for a failed search. The railradar-proxy Edge
+/// Function is deployed and live — a signed-out search fails with 401
+/// because the proxy only answers signed-in users, so the message says
+/// so instead of blaming the (working) proxy.
+public enum TrainResultsMessage {
+    public static func forError(_ error: Error) -> String {
+        if let trainError = error as? TrainSearchError {
+            switch trainError {
+            case .liveDataUnavailable:
+                return "Live train data isn't reachable right now.\n\nSearches go through the railradar-proxy Supabase Edge Function so the RailRadar API key never ships in this app — no trains are invented in the meantime.\n\nYour existing bookings are under the Trips tab."
+            case .searchFailed(let reason):
+                if reason.lowercased().contains("401") || reason.lowercased().contains("unauthor") {
+                    return "Sign in to search live trains.\n\nThe railradar-proxy only answers signed-in users, so the RailRadar API key never ships in this app. Use the Sign in link on the Search tab — it's the same account as RailX Android."
+                }
+                return "Train search failed: \(reason)"
+            }
+        }
+        let description = error.localizedDescription.lowercased()
+        if description.contains("401") || description.contains("unauthor") {
+            return "Sign in to search live trains.\n\nThe railradar-proxy only answers signed-in users, so the RailRadar API key never ships in this app. Use the Sign in link on the Search tab — it's the same account as RailX Android."
+        }
+        return "Search failed: \(error.localizedDescription)"
     }
 }

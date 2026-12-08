@@ -86,6 +86,26 @@ jobs:
           path: DerivedDataCI/Build/Products/Debug-iphonesimulator/RailX.app
           if-no-files-found: error
 
+      - name: UI screenshot tests (real simulator screenshots for the README)
+        run: |
+          xcodebuild test \
+            -project RailX.xcodeproj \
+            -scheme RailXUITests \
+            -destination 'platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}' \
+            -derivedDataPath DerivedDataCI \
+            -resultBundlePath UITestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+          xcrun xcresulttool export attachments --output-path Screenshots UITestResults.xcresult
+          ls -la Screenshots
+
+      - name: Upload README screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: Screenshots
+          if-no-files-found: ignore
+
       - name: Build RailX app for iOS device (unsigned) and package IPA
         run: |
           xcodebuild build \
